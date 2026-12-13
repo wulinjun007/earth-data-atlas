@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Earth Data Atlas · 全球地理数据图谱</title>
+<style>
+:root {
+  --bg: #000;
+  --surface: #1c1c1e;
+  --text: #f5f5f7;
+  --secondary: #86868b;
+  --accent: #0071e3;
+  --card: rgba(28,28,30,0.72);
+  --border: rgba(255,255,255,0.08);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 52px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 22px;
+  background: rgba(0,0,0,0.72);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  font-size: 14px;
+}
+.nav a { color: var(--text); text-decoration: none; opacity: 0.9; }
+.hero {
+  padding: 140px 24px 80px;
+  text-align: center;
+  background: radial-gradient(ellipse at top, #1a1a2e 0%, #000 70%);
+}
+.hero h1 {
+  font-size: clamp(40px, 6vw, 72px);
+  font-weight: 600;
+  letter-spacing: -1.5px;
+  margin-bottom: 12px;
+}
+.hero p {
+  font-size: 21px;
+  color: var(--secondary);
+  max-width: 640px;
+  margin: 0 auto 32px;
+}
+.search-wrap {
+  max-width: 480px; margin: 0 auto;
+}
+input {
+  width: 100%; padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 17px;
+  outline: none;
+}
+.filters {
+  display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+  margin: 48px 0 24px;
+  padding: 0 16px;
+}
+.filter-btn {
+  padding: 8px 16px;
+  border-radius: 980px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.filter-btn.active, .filter-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  padding: 0 24px 80px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+  backdrop-filter: blur(20px);
+  transition: transform 0.25s ease, border-color 0.25s;
+}
+.card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.18); }
+.card h3 { font-size: 19px; font-weight: 600; margin-bottom: 6px; letter-spacing: -0.3px; }
+.card .meta { font-size: 13px; color: var(--secondary); margin-bottom: 10px; }
+.card p { font-size: 15px; color: #d1d1d6; margin-bottom: 16px; }
+.card a {
+  display: inline-block;
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(0,113,227,0.15);
+  color: #5ac8fa;
+  margin-right: 6px;
+}
+.footer {
+  text-align: center;
+  padding: 40px 20px 60px;
+  color: var(--secondary);
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a href="#">Earth Data Atlas</a>
+  <a href="https://github.com/wulinjun007/earth-data-atlas" target="_blank">GitHub</a>
+</nav>
+
+<section class="hero">
+  <h1>全球地理数据图谱</h1>
+  <p>Earth Observation · Boundaries · Elevation · Climate · Population · OSM</p>
+  <div class="search-wrap">
+    <input type="text" id="search" placeholder="搜索数据源、卫星、门户…">
+  </div>
+</section>
+
+<div class="filters" id="filters">
+  <button class="filter-btn active" data-cat="all">全部</button>
+  <button class="filter-btn" data-cat="satellite">卫星影像</button>
+  <button class="filter-btn" data-cat="elevation">高程 DEM</button>
+  <button class="filter-btn" data-cat="boundaries">边界行政</button>
+  <button class="filter-btn" data-cat="climate">气候环境</button>
+  <button class="filter-btn" data-cat="population">人口社会经济</button>
+  <button class="filter-btn" data-cat="osm">OpenStreetMap</button>
+  <button class="filter-btn" data-cat="portal">国家门户</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<footer class="footer">
+  数据来源整合自 TechnicalGIS、awesome-geospatial-data-sources、NASA、ESA、USGS 等公开目录 · 仅供参考，请以官方网站为准<br>
+  构建于 Apple 设计语言原则：清晰、简洁、内容优先
+</footer>
+
+<script>
+const sources = [
+  {name: "OpenStreetMap", cat: "osm", meta: "全球众包地图 · 免费", desc: "世界上最大的开放地理数据库，道路、建筑、POI、土地利用等，每日更新。", url: "https://www.openstreetmap.org", tags: ["矢量", "全球"]},
+  {name: "Geofabrik Downloads", cat: "osm", meta: "OSM 区域提取", desc: "按大洲/国家/地区提供的 OSM 数据提取包（PBF、Shapefile 等），每日更新。", url: "https://download.geofabrik.de", tags: ["下载", "矢量"]},
+  {name: "Natural Earth", cat: "boundaries", meta: "公共领域底图", desc: "专为制图设计的矢量与栅格数据，1:10m / 50m / 110m 比例尺，国家边界、城市、河流等。", url: "https://www.naturalearthdata.com", tags: ["矢量", "底图"]},
+  {name: "GADM", cat: "boundaries", meta: "全球行政边界", desc: "各国及下级行政区划边界数据库，支持多级行政区。", url: "https://gadm.org", tags: ["边界", "矢量"]},
+  {name: "GeoNames", cat: "boundaries", meta: "全球地名词典", desc: "超过 1100 万个地名，包含坐标、分类、时区等，提供 API。", url: "https://www.geonames.org", tags: ["地名", "API"]},
+  {name: "NASA Earthdata", cat: "satellite", meta: "NASA 地球观测", desc: "NASA 全部地球观测数据门户，包含 Landsat、MODIS、ASTER、VIIRS 等。", url: "https://earthdata.nasa.gov", tags: ["卫星", "免费"]},
+  {name: "USGS EarthExplorer", cat: "satellite", meta: "Landsat 与航空影像", desc: "Landsat 全系列、ASTER、航空摄影、DEM 等，注册后免费下载。", url: "https://earthexplorer.usgs.gov", tags: ["Landsat", "影像"]},
+  {name: "Copernicus Data Space", cat: "satellite", meta: "ESA Sentinel", desc: "Sentinel-1/2/3/5P 及贡献任务数据，免费开放，云端处理。", url: "https://dataspace.copernicus.eu", tags: ["Sentinel", "免费"]},
+  {name: "Google Earth Engine", cat: "satellite", meta: "云端分析平台", desc: "多PB级卫星与地理数据目录 + 云端计算，适合大规模分析。", url: "https://earthengine.google.com", tags: ["云平台", "分析"]},
+  {name: "Microsoft Planetary Computer", cat: "satellite", meta: "云原生地球数据", desc: "Landsat、Sentinel、MODIS 等数据的 STAC API 与云端计算环境。", url: "https://planetarycomputer.microsoft.com", tags: ["STAC", "云"]},
+  {name: "Copernicus DEM", cat: "elevation", meta: "全球 30m/90m DEM", desc: "基于 TanDEM-X 的全球数字高程模型，开放获取。", url: "https://spacedata.copernicus.eu", tags: ["DEM", "全球"]},
+  {name: "SRTM / NASADEM", cat: "elevation", meta: "Shuttle Radar Topography", desc: "近全球 30m 分辨率高程数据，广泛使用。", url: "https://www.earthdata.nasa.gov", tags: ["DEM", "30m"]},
+  {name: "OpenTopography", cat: "elevation", meta: "高分辨率地形", desc: "LiDAR、点云与高分辨率 DEM，支持区域裁剪下载。", url: "https://opentopography.org", tags: ["LiDAR", "高分辨率"]},
+  {name: "GEBCO", cat: "elevation", meta: "全球海底地形", desc: "海洋与陆地连续地形模型，海底测深。", url: "https://www.gebco.net", tags: ["海底", "地形"]},
+  {name: "WorldClim", cat: "climate", meta: "全球气候数据", desc: "高分辨率温度、降水等气候变量，历史与未来情景。", url: "https://www.worldclim.org", tags: ["气候", "栅格"]},
+  {name: "ERA5 / Climate Data Store", cat: "climate", meta: "再分析气候", desc: "ECMWF ERA5 再分析数据，通过 Copernicus Climate Data Store 获取。", url: "https://cds.climate.copernicus.eu", tags: ["再分析", "气候"]},
+  {name: "WorldPop", cat: "population", meta: "高分辨率人口", desc: "全球网格化人口数据，多分辨率与时间序列。", url: "https://www.worldpop.org", tags: ["人口", "栅格"]},
+  {name: "SEDAC / GPW", cat: "population", meta: "社会经济数据", desc: "NASA SEDAC 提供的人口、城市化、灾害暴露等数据集。", url: "https://sedac.ciesin.columbia.edu", tags: ["人口", "社会"]},
+  {name: "HDX", cat: "portal", meta: "人道主义数据", desc: "联合国人道主义数据交换平台，危机相关地理与统计数据。", url: "https://data.humdata.org", tags: ["人道", "门户"]},
+  {name: "Esri Living Atlas", cat: "portal", meta: "策展全球数据", desc: "Esri 维护的权威全球图层、底图与应用程序集合。", url: "https://livingatlas.arcgis.com", tags: ["底图", "图层"]},
+  {name: "data.europa.eu", cat: "portal", meta: "欧洲开放数据", desc: "欧盟及成员国开放数据门户聚合。", url: "https://data.europa.eu", tags: ["欧洲", "开放数据"]},
+  {name: "TechnicalGIS Catalogue", cat: "portal", meta: "综合目录", desc: "覆盖 237 个国家、2600+ 国家数据源与 127 个全球数据集的互动目录。", url: "https://www.technicalgis.com/data-sources/", tags: ["目录", "国家"]},
+  {name: "FAO GeoNetwork", cat: "climate", meta: "农业与土地", desc: "粮农组织地理数据：土壤、作物、土地利用、渔业等。", url: "https://www.fao.org/geonetwork", tags: ["农业", "土地"]},
+  {name: "Global Forest Watch", cat: "climate", meta: "森林监测", desc: "全球森林变化、砍伐与火情监测数据。", url: "https://www.globalforestwatch.org", tags: ["森林", "监测"]}
+];
+
+const grid = document.getElementById('grid');
+const search = document.getElementById('search');
+let currentCat = 'all';
+
+function render(filter = '') {
+  const f = filter.toLowerCase();
+  grid.innerHTML = sources
+    .filter(s => (currentCat === 'all' || s.cat === currentCat) &&
+                 (s.name.toLowerCase().includes(f) || s.desc.toLowerCase().includes(f) || s.meta.toLowerCase().includes(f)))
+    .map(s => `
+      <div class="card">
+        <div class="meta">${s.meta}</div>
+        <h3>${s.name}</h3>
+        <p>${s.desc}</p>
+        <div style="margin-bottom:12px">${s.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+        <a href="${s.url}" target="_blank" rel="noopener">访问数据源 →</a>
+      </div>
+    `).join('');
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentCat = btn.dataset.cat;
+    render(search.value);
+  });
+});
+
+search.addEventListener('input', e => render(e.target.value));
+render();
+</script>
+</body>
+</html>
